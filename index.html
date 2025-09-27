@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mahalliy Auth App — Ideal versiya</title>
+  <style>
+    :root{--bg:#f6fbff;--card:#ffffff;--accent:#0ea5e9;--muted:#6b7280;--danger:#ef4444}
+    *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial}
+    body{margin:0;background:var(--bg);color:#0f172a}
+    .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .card{width:960px;max-width:100%;display:flex;border-radius:12px;overflow:hidden;box-shadow:0 12px 30px rgba(2,6,23,0.08)}
+    .left{width:440px;padding:28px;background:linear-gradient(180deg,#ffffff, #f8fdff);border-right:1px solid #eef2f7}
+    .right{flex:1;padding:22px}
+    h1{margin:0 0 6px;font-size:20px}
+    p.lead{margin:0 0 16px;color:var(--muted)}
+
+    label{display:block;font-size:13px;margin-bottom:6px;color:#111827}
+    input[type=text],input[type=password]{width:100%;padding:10px 12px;border-radius:8px;border:1px solid #e6eef8;background:#fff}
+    .row{display:flex;gap:10px}
+    .btn{display:inline-block;padding:10px 14px;border-radius:8px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid #e6eef8;color:var(--muted)}
+    .small{font-size:13px;color:var(--muted)}
+    .linklike{background:none;border:0;color:var(--accent);cursor:pointer;padding:0;font-size:13px}
+    .muted{color:var(--muted);font-size:13px}
+
+    .captcha-box{display:flex;align-items:center;gap:10px}
+    .captcha-code{padding:8px 12px;border-radius:8px;background:#eef8ff;font-weight:700;letter-spacing:2px;border:1px dashed #dbeafe}
+
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid #f1f5f9;text-align:left}
+    .actions button{margin-right:6px}
+
+    .toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .user-info{font-size:14px}
+
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:none;align-items:center;justify-content:center}
+    .modal{background:#fff;padding:18px;border-radius:12px;width:420px;max-width:95%}
+    footer{padding:12px 18px;border-top:1px solid #f1f5f9;font-size:13px;color:var(--muted)}
+
+    @media (max-width:880px){
+      .card{flex-direction:column}
+      .left{width:100%;border-right:none;border-bottom:1px solid #eef2f7}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="application" aria-label="Mahalliy auth ilovasi">
+      <div class="left" id="auth-area">
+        <!-- Login -->
+        <section id="login-section" aria-labelledby="login-title">
+          <h1 id="login-title">Tizimga kirish</h1>
+          <p class="lead">Sizning login va parolingiz bilan tizimga kiring.</p>
+          <div>
+            <label for="login-login">Login</label>
+            <input id="login-login" type="text" autocomplete="username" />
+          </div>
+          <div style="margin-top:10px">
+            <label for="login-pass">Parol</label>
+            <input id="login-pass" type="password" autocomplete="current-password" />
+          </div>
+          <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+            <button class="btn" id="btn-login">Kirish</button>
+            <div>
+              <button class="linklike" id="to-register">Ro'yhatdan o'tish</button>
+              &nbsp;|&nbsp;
+              <button class="linklike" id="to-forgot">Parolni unutdingizmi?</button>
+            </div>
+          </div>
+          <p class="muted" style="margin-top:12px">Eslatma: barcha ma'lumotlar brauzer <strong>localStorage</strong>ida saqlanadi.</p>
+        </section>
+
+        <!-- Register -->
+        <section id="register-section" style="display:none" aria-labelledby="reg-title">
+          <h1 id="reg-title">Ro'yhatdan o'tish</h1>
+          <p class="lead">Yangi login va parol yarating.</p>
+          <div>
+            <label for="reg-login">Login</label>
+            <input id="reg-login" type="text" />
+          </div>
+          <div style="margin-top:10px">
+            <label for="reg-pass">Parol (kamida 6 belgi)</label>
+            <input id="reg-pass" type="password" />
+          </div>
+          <div style="margin-top:10px">
+            <label for="reg-pass2">Parolni tasdiqlang</label>
+            <input id="reg-pass2" type="password" />
+          </div>
+          <div style="margin-top:12px">
+            <label>Captcha</label>
+            <div class="captcha-box">
+              <div class="captcha-code" id="reg-captcha" aria-hidden="true"></div>
+              <button class="btn ghost" id="reg-captcha-refresh">Yuklash</button>
+            </div>
+            <input id="reg-captcha-input" type="text" placeholder="Captcha kodini kiriting" style="margin-top:8px" />
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px">
+            <button class="btn" id="btn-register">Ro'yhatdan o'tish</button>
+            <button class="btn ghost" id="reg-back">Ortga</button>
+          </div>
+        </section>
+
+        <!-- Forgot -->
+        <section id="forgot-section" style="display:none" aria-labelledby="forgot-title">
+          <h1 id="forgot-title">Parolni tiklash</h1>
+          <p class="lead">Loginni kiriting va yangi parol yarating.</p>
+          <div>
+            <label for="forgot-login">Login</label>
+            <input id="forgot-login" type="text" />
+          </div>
+          <div style="margin-top:10px">
+            <label for="forgot-pass">Yangi parol</label>
+            <input id="forgot-pass" type="password" />
+          </div>
+          <div style="margin-top:10px">
+            <label for="forgot-pass2">Parolni tasdiqlang</label>
+            <input id="forgot-pass2" type="password" />
+          </div>
+          <div style="margin-top:12px">
+            <label>Captcha</label>
+            <div class="captcha-box">
+              <div class="captcha-code" id="forgot-captcha" aria-hidden="true"></div>
+              <button class="btn ghost" id="forgot-captcha-refresh">Yuklash</button>
+            </div>
+            <input id="forgot-captcha-input" type="text" placeholder="Captcha kodini kiriting" style="margin-top:8px" />
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px">
+            <button class="btn" id="btn-forgot">Parolni tiklash</button>
+            <button class="btn ghost" id="forgot-back">Ortga</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="right">
+        <div id="welcome-area">
+          <h1>Mahalliy Auth Demo — Ideal</h1>
+          <p class="lead">Tizim ichidagi foydalanuvchilarni boshqarish (localStorage yordamida).</p>
+          <p class="muted">Chap tomondagi bo'limlardan foydalanib tizimga kiring yoki yangi foydalanuvchi yarating.</p>
+        </div>
+
+        <section id="app-area" style="display:none">
+          <div class="toolbar">
+            <div>
+              <div class="user-info">Kirish qildi: <strong id="current-user"></strong></div>
+              <div class="small muted">Hamma foydalanuvchilar ro'yxati</div>
+            </div>
+            <div>
+              <button class="btn ghost" id="btn-add-sample">Namuna qo'sh</button>
+              <button class="btn" id="btn-logout">Chiqish</button>
+            </div>
+          </div>
+
+          <div id="users-list-wrap">
+            <table id="users-table" aria-live="polite">
+              <thead>
+                <tr><th>Login</th><th>Yaratilgan</th><th>Parol</th><th>Amallar</th></tr>
+              </thead>
+              <tbody id="users-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- modal -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h3 id="modal-title">Parolni yangilash</h3>
+      <div style="margin-top:8px">
+        <label for="modal-new-pass">Yangi parol</label>
+        <input id="modal-new-pass" type="password" />
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn ghost" id="modal-cancel">Bekor qilish</button>
+        <button class="btn" id="modal-save">Saqlash</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>Made for learning — localStorage only. &nbsp;|&nbsp; Havfsizlik: haqiqiy loyiha uchun server tarafida autentifikatsiya va parol xashlash kerak.</footer>
+
+  <script>
+    // --- Konfiguratsiya ---
+    const LS_KEY = 'auth_app_users_v2';
+    const MIN_PASS_LEN = 6;
+
+    // --- Yordamchi funksiyalar ---
+    function readUsers(){ try{ const s = localStorage.getItem(LS_KEY); return s?JSON.parse(s):[] }catch(e){console.error(e); return []} }
+    function saveUsers(u){ localStorage.setItem(LS_KEY, JSON.stringify(u)) }
+    function genId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8) }
+    function genCaptcha(len=6){ const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let res=''; for(let i=0;i<len;i++) res+=chars[Math.floor(Math.random()*chars.length)]; return res }
+    function fmtDate(ts){ try{const d = new Date(ts); return d.toLocaleString() }catch(e){return ''} }
+
+    async function hashPassword(password){ // SHA-256
+      const enc = new TextEncoder(); const data = enc.encode(password);
+      const hash = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');
+    }
+
+    // --- DOM refs ---
+    const sections = {login:document.getElementById('login-section'), register:document.getElementById('register-section'), forgot:document.getElementById('forgot-section')}
+    const appArea = document.getElementById('app-area');
+    const welcome = document.getElementById('welcome-area');
+
+    // Captchas
+    function setCaptcha(id){ const el = document.getElementById(id); if(el) el.textContent = genCaptcha() }
+    setCaptcha('reg-captcha'); setCaptcha('forgot-captcha');
+
+    // Navigation
+    document.getElementById('to-register').addEventListener('click', ()=> show('register'))
+    document.getElementById('reg-back').addEventListener('click', ()=> show('login'))
+    document.getElementById('to-forgot').addEventListener('click', ()=> show('forgot'))
+    document.getElementById('forgot-back').addEventListener('click', ()=> show('login'))
+    document.getElementById('reg-captcha-refresh').addEventListener('click', ()=> setCaptcha('reg-captcha'))
+    document.getElementById('forgot-captcha-refresh').addEventListener('click', ()=> setCaptcha('forgot-captcha'))
+
+    function show(name){ // 'login' | 'register' | 'forgot' | 'app' | 'welcome'
+      // hide all
+      sections.login.style.display = 'none'; sections.register.style.display = 'none'; sections.forgot.style.display = 'none';
+      appArea.style.display = 'none'; welcome.style.display = 'none';
+      if(name === 'app'){ appArea.style.display = 'block'; renderUsers() }
+      else if(name === 'welcome'){ welcome.style.display = 'block' }
+      else { sections[name].style.display = 'block' }
+    }
+
+    // --- Application state ---
+    let users = readUsers();
+    let editingUserId = null;
+
+    // Ensure default admin if no users
+    (async function ensureDefault(){
+      if(!users || users.length === 0){
+        const passHash = await hashPassword('Admin@123');
+        users = [{id:genId(), login:'admin', passwordHash:passHash, created:Date.now()}]; saveUsers(users);
+      }
+      // If session exists and user valid -> app
+      const cur = sessionStorage.getItem('auth_current');
+      if(cur && users.find(u=>u.id === cur)){
+        document.getElementById('current-user').textContent = users.find(u=>u.id===cur).login; show('app');
+      } else {
+        show('login');
+      }
+      renderUsers();
+    })();
+
+    // --- Register ---
+    document.getElementById('btn-register').addEventListener('click', async ()=>{
+      const loginEl = document.getElementById('reg-login'); const p1El = document.getElementById('reg-pass'); const p2El = document.getElementById('reg-pass2');
+      const captchaEl = document.getElementById('reg-captcha'); const captchaInEl = document.getElementById('reg-captcha-input');
+      const login = loginEl.value.trim(); const p1 = p1El.value; const p2 = p2El.value; const cap = captchaEl.textContent.trim(); const capIn = captchaInEl.value.trim();
+      if(!login) { alert('Login kiriting'); return }
+      if(p1.length < MIN_PASS_LEN){ alert('Parol kamida ' + MIN_PASS_LEN + ' belgidan bo\'lishi kerak'); return }
+      if(p1 !== p2){ alert('Parollar mos emas'); return }
+      if(cap.toLowerCase() !== capIn.toLowerCase()){ alert('Captcha noto\'g\'ri'); setCaptcha('reg-captcha'); return }
+      if(users.find(u=>u.login.toLowerCase() === login.toLowerCase())){ alert('Bunday login mavjud'); return }
+      const passHash = await hashPassword(p1);
+      users.push({id: genId(), login, passwordHash: passHash, created: Date.now()}); saveUsers(users);
+      alert('Ro\'yxatdan o\'tish muvaffaqiyatli — tizimga kirishingiz mumkin');
+      // clear inputs
+      loginEl.value=''; p1El.value=''; p2El.value=''; captchaInEl.value=''; setCaptcha('reg-captcha');
+      show('login');
+    })
+
+    // --- Login ---
+    document.getElementById('btn-login').addEventListener('click', async ()=>{
+      const login = document.getElementById('login-login').value.trim(); const pass = document.getElementById('login-pass').value;
+      if(!login || !pass){ alert('Login va parol kiriting'); return }
+      const user = users.find(u => u.login.toLowerCase() === login.toLowerCase());
+      if(!user){ alert('Login yoki parol noto\'g\'ri'); return }
+      const h = await hashPassword(pass);
+      if(h !== user.passwordHash){ alert('Login yoki parol noto\'g\'ri'); return }
+      // success
+      sessionStorage.setItem('auth_current', user.id);
+      document.getElementById('current-user').textContent = user.login;
+      // clear inputs
+      document.getElementById('login-login').value=''; document.getElementById('login-pass').value='';
+      show('app');
+    })
+
+    // --- Forgot password ---
+    document.getElementById('btn-forgot').addEventListener('click', async ()=>{
+      const login = document.getElementById('forgot-login').value.trim(); const p1 = document.getElementById('forgot-pass').value; const p2 = document.getElementById('forgot-pass2').value;
+      const cap = document.getElementById('forgot-captcha').textContent.trim(); const capIn = document.getElementById('forgot-captcha-input').value.trim();
+      if(!login){ alert('Login kiriting'); return }
+      if(p1.length < MIN_PASS_LEN){ alert('Parol kamida ' + MIN_PASS_LEN + ' belgidan bo\'lishi kerak'); return }
+      if(p1 !== p2){ alert('Parollar mos emas'); return }
+      if(cap.toLowerCase() !== capIn.toLowerCase()){ alert('Captcha noto\'g\'ri'); setCaptcha('forgot-captcha'); return }
+      const idx = users.findIndex(u => u.login.toLowerCase() === login.toLowerCase());
+      if(idx === -1){ alert('Bunday login topilmadi'); return }
+      const newHash = await hashPassword(p1);
+      users[idx].passwordHash = newHash; users[idx].updated = Date.now(); saveUsers(users);
+      alert('Parol muvaffaqiyatli yangilandi');
+      // clear
+      document.getElementById('forgot-login').value=''; document.getElementById('forgot-pass').value=''; document.getElementById('forgot-pass2').value=''; document.getElementById('forgot-captcha-input').value=''; setCaptcha('forgot-captcha');
+      show('login');
+    })
+
+    // --- Render users ---
+    function renderUsers(){
+      const tbody = document.getElementById('users-body'); tbody.innerHTML = '';
+      if(!users || users.length === 0){ const tr=document.createElement('tr'); const td=document.createElement('td'); td.colSpan=4; td.className='muted'; td.textContent='Foydalanuvchilar mavjud emas'; tr.appendChild(td); tbody.appendChild(tr); return }
+      users.forEach(u => {
+        const tr = document.createElement('tr');
+        const tdLogin = document.createElement('td'); tdLogin.textContent = u.login;
+        const tdCreated = document.createElement('td'); tdCreated.textContent = fmtDate(u.created);
+        const tdPass = document.createElement('td'); tdPass.textContent = '●●●●●●'; tdPass.title = 'Parol ko\'rinmaydi (hashlangan)';
+        const tdAct = document.createElement('td'); tdAct.className = 'actions';
+        const btnEdit = document.createElement('button'); btnEdit.className = 'btn ghost'; btnEdit.textContent = 'Parolni tahrirlash';
+        btnEdit.addEventListener('click', ()=> openEditModal(u.id));
+        const btnDel = document.createElement('button'); btnDel.className = 'btn'; btnDel.textContent = 'O\'chirish';
+        btnDel.addEventListener('click', ()=>{ if(confirm('Foydalanuvchini o\'chirmoqchimisiz?')){ users = users.filter(x=>x.id !== u.id); saveUsers(users); // if deleted current user, logout
+          if(sessionStorage.getItem('auth_current') === u.id){ sessionStorage.removeItem('auth_current'); show('login') } renderUsers(); } });
+        tdAct.appendChild(btnEdit); tdAct.appendChild(btnDel);
+        tr.appendChild(tdLogin); tr.appendChild(tdCreated); tr.appendChild(tdPass); tr.appendChild(tdAct);
+        tbody.appendChild(tr);
+      })
+    }
+
+    // --- Logout ---
+    document.getElementById('btn-logout').addEventListener('click', ()=>{ sessionStorage.removeItem('auth_current'); document.getElementById('current-user').textContent=''; show('login') })
+
+    // --- Add sample user ---
+    document.getElementById('btn-add-sample').addEventListener('click', async ()=>{
+      const name = 'user' + (Math.floor(Math.random()*9000)+1000);
+      const hash = await hashPassword('pass1234');
+      users.push({id:genId(), login:name, passwordHash:hash, created:Date.now()}); saveUsers(users); renderUsers();
+    })
+
+    // --- Modal edit password ---
+    const modalBack = document.getElementById('modal-backdrop');
+    function openEditModal(userId){ editingUserId = userId; document.getElementById('modal-new-pass').value = ''; document.getElementById('modal-title').textContent = 'Parolni yangilash — ' + (users.find(u=>u.id===userId)?.login || ''); modalBack.style.display = 'flex' }
+    document.getElementById('modal-cancel').addEventListener('click', ()=>{ modalBack.style.display = 'none'; editingUserId = null })
+    document.getElementById('modal-save').addEventListener('click', async ()=>{
+      const v = document.getElementById('modal-new-pass').value; if(!v || v.length < MIN_PASS_LEN){ alert('Yangi parol kamida ' + MIN_PASS_LEN + ' belgidan bo\'lishi kerak'); return }
+      if(!editingUserId){ modalBack.style.display='none'; return }
+      const idx = users.findIndex(u=>u.id === editingUserId); if(idx === -1){ alert('Foydalanuvchi topilmadi'); modalBack.style.display='none'; return }
+      users[idx].passwordHash = await hashPassword(v); users[idx].updated = Date.now(); saveUsers(users); renderUsers(); modalBack.style.display='none'; editingUserId = null; alert('Parol yangilandi');
+    })
+
+    // --- Accessibility: close modal on backdrop click ---
+    modalBack.addEventListener('click', (e)=>{ if(e.target === modalBack){ modalBack.style.display='none'; editingUserId = null } })
+
+  </script>
+</body>
+</html>
